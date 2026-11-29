@@ -34,10 +34,10 @@ def venta(request):
                 # Se vuelve a mostrar el formulario con lo que la persona había ingresado.
                 contexto.update(coctel_sel=coctel_sel, cantidad=cantidad, mensaje=str(e), tipo="danger")
             else:
-                total = coctel.precio * cantidad
+    
                 flash.guardar(
                     request,
-                    f"Venta #{v.pk} registrada: {cantidad} × {coctel.nombre} (${total:,}). Stock descontado.".replace(",", "."),
+                    f"Venta #{v.pk} registrada: {cantidad} × {coctel.nombre}. Stock descontado.",
                     "success",
                 )
                 return redirect("venta")   # Post/Redirect/Get: refrescar no repite la venta

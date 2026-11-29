@@ -1,4 +1,5 @@
 {% load static %}
+{% load l10n %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -88,12 +89,13 @@
     <!-- Contact Start -->
 <div class="container-fluid p-5">
 <div class="mb-5 text-center wow fadeIn" data-wow-delay="0.1s" style="max-width: 700px; margin: auto;"><h5 class="section-title">Bodega y barra</h5><h1 class="display-5">Stock de insumos</h1><p class="mb-4">Consulta el nivel de cada licor y registra reposiciones o ajustes por conteo físico.</p></div>
+<div class="text-center mb-4">{% if gestion %}<button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#crear-insumo">Agregar insumo</button><a class="btn btn-outline-secondary" href="{% url 'stock' %}{% if filtro_estado %}?estado={{ filtro_estado }}{% endif %}">Salir del modo gestión</a>{% else %}<a class="btn btn-primary" href="{% url 'stock' %}?gestion=1{% if filtro_estado %}&amp;estado={{ filtro_estado }}{% endif %}">Gestionar insumos</a>{% endif %}</div>
 <div class="row g-5">
 <div class="col-lg-7"><div class="bg-light rounded h-100 p-5">
-<form method="get" class="mb-4 d-flex align-items-center gap-3"><label for="filtro-estado" class="mb-0 fw-bold">Mostrar</label><select id="filtro-estado" name="estado" class="form-select bg-white border-0 px-4" style="height: 55px;" onchange="this.form.submit()"><option value=""{% if not filtro_estado %} selected{% endif %}>Todos</option><option value="bajo_minimo"{% if filtro_estado == "bajo_minimo" %} selected{% endif %}>Bajo el mínimo</option><option value="sin_stock"{% if filtro_estado == "sin_stock" %} selected{% endif %}>Sin stock</option></select><noscript><button type="submit" class="btn btn-primary">Filtrar</button></noscript></form>
+<form method="get" class="mb-4 d-flex align-items-center gap-3">{% if gestion %}<input type="hidden" name="gestion" value="1">{% endif %}<label for="filtro-estado" class="mb-0 fw-bold">Mostrar</label><select id="filtro-estado" name="estado" class="form-select bg-white border-0 px-4" style="height: 55px;" onchange="this.form.submit()"><option value=""{% if not filtro_estado %} selected{% endif %}>Todos</option><option value="bajo_minimo"{% if filtro_estado == "bajo_minimo" %} selected{% endif %}>Bajo el mínimo</option><option value="sin_stock"{% if filtro_estado == "sin_stock" %} selected{% endif %}>Sin stock</option></select><noscript><button type="submit" class="btn btn-primary">Filtrar</button></noscript></form>
 <div class="table-responsive"><table class="table align-middle mb-0">
-<thead><tr><th>Insumo</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th><th>Reposición</th></tr></thead><tbody>
-{% for l in licores_tabla %}<tr><td>{{ l.nombre }}</td><td class="text-end{% if l.bajo_minimo %} text-danger fw-bold{% endif %}">{{ l.stock_ml|floatformat:"-2" }} {{ l.unidad_label }}</td><td class="text-end">{{ l.minimo|floatformat:"-2" }} {{ l.unidad_label }}</td><td>{% if l.estado == "bajo" %}<span class="badge bg-danger">Faltan {{ l.faltan|floatformat:"-2" }} {{ l.unidad_label }}</span>{% elif l.estado == "minimo" %}<span class="badge bg-warning text-dark">En el mínimo</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted">No hay insumos en este estado.</td></tr>{% endfor %}
+<thead><tr><th>Insumo</th><th class="text-end">Stock</th><th class="text-end">Mínimo</th><th>Reposición</th>{% if gestion %}<th></th>{% endif %}</tr></thead><tbody>
+{% for l in licores_tabla %}<tr><td>{{ l.nombre }}</td><td class="text-end{% if l.bajo_minimo %} text-danger fw-bold{% endif %}">{{ l.stock_ml|floatformat:"-2" }} {{ l.unidad_label }}</td><td class="text-end">{{ l.minimo|floatformat:"-2" }} {{ l.unidad_label }}</td><td>{% if l.estado == "bajo" %}<span class="badge bg-danger">Faltan {{ l.faltan|floatformat:"-2" }} {{ l.unidad_label }}</span>{% elif l.estado == "minimo" %}<span class="badge bg-warning text-dark">En el mínimo</span>{% endif %}</td>{% if gestion %}<td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editar-insumo-{{ l.id }}">Editar</button> <form method="post" action="{% url 'insumo_eliminar' l.id %}" class="d-inline" onsubmit="return confirm('¿Eliminar {{ l.nombre|escapejs }}? Esta acción no se puede deshacer.')">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}"><button type="submit" class="btn btn-sm btn-danger">Eliminar</button></form></td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if gestion %}5{% else %}4{% endif %}" class="text-center text-muted">No hay insumos en este estado.</td></tr>{% endfor %}
 </tbody></table></div></div></div>
 <div class="col-lg-5"><div class="bg-light rounded h-100 p-5"><h3 class="mb-4">Actualizar stock</h3>
 <form method="post">{% csrf_token %}<div class="row g-3">
@@ -106,6 +108,31 @@
 {% if mensaje %}<div class="alert alert-{{ tipo|default:'info' }} mt-4 mb-0" role="status">{{ mensaje }}</div>{% endif %}
 </div></div>
 </div></div>
+{% if gestion %}
+<!-- Modo gestión: agregar y editar insumos -->
+<div class="modal fade" id="crear-insumo" tabindex="-1" aria-labelledby="crear-insumo-titulo" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="{% url 'insumo_crear' %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
+<div class="modal-header"><h5 class="modal-title" id="crear-insumo-titulo">Agregar insumo</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body"><div class="row g-3">
+<div class="col-12"><label class="form-label" for="nuevo-insumo-nombre">Nombre</label><input id="nuevo-insumo-nombre" name="nombre" type="text" maxlength="50" value="" required class="form-control"></div>
+<div class="col-md-6"><label class="form-label" for="nuevo-insumo-categoria">Categoría</label><select id="nuevo-insumo-categoria" name="categoria" class="form-select">{% for cat in categorias_insumo %}<option value="{{ cat.pk }}">{{ cat.nombre }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="nuevo-insumo-unidad">Unidad de medida</label><select id="nuevo-insumo-unidad" name="unidad_medida" class="form-select">{% for u in unidades %}<option value="{{ u.0 }}">{{ u.1 }}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label" for="nuevo-insumo-minimo">Stock mínimo</label><input id="nuevo-insumo-minimo" name="stock_minimo" type="number" step="any" value="1" required class="form-control"></div><div class="col-12"><p class="text-muted small mb-0">El stock inicial es 0: cárgalo después con una reposición.</p></div>
+</div></div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Crear insumo</button></div>
+</form></div></div></div>
+{% for l in licores_tabla %}<div class="modal fade" id="editar-insumo-{{ l.id }}" tabindex="-1" aria-labelledby="editar-insumo-{{ l.id }}-titulo" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post" action="{% url 'insumo_editar' l.id %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
+<div class="modal-header"><h5 class="modal-title" id="editar-insumo-{{ l.id }}-titulo">Editar {{ l.nombre }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body"><div class="row g-3">
+<div class="col-12"><label class="form-label" for="edit-insumo-{{ l.id }}-nombre">Nombre</label><input id="edit-insumo-{{ l.id }}-nombre" name="nombre" type="text" maxlength="50" value="{{ l.nombre }}" required class="form-control"></div>
+<div class="col-md-6"><label class="form-label" for="edit-insumo-{{ l.id }}-categoria">Categoría</label><select id="edit-insumo-{{ l.id }}-categoria" name="categoria" class="form-select">{% for cat in categorias_insumo %}<option value="{{ cat.pk }}"{% if cat.pk == l.categoria_id %} selected{% endif %}>{{ cat.nombre }}</option>{% endfor %}</select></div>
+<div class="col-md-6"><label class="form-label" for="edit-insumo-{{ l.id }}-unidad">Unidad de medida</label><select id="edit-insumo-{{ l.id }}-unidad" name="unidad_medida" class="form-select">{% for u in unidades %}<option value="{{ u.0 }}"{% if u.0 == l.unidad %} selected{% endif %}>{{ u.1 }}</option>{% endfor %}</select></div>
+<div class="col-12"><label class="form-label" for="edit-insumo-{{ l.id }}-minimo">Stock mínimo</label><input id="edit-insumo-{{ l.id }}-minimo" name="stock_minimo" type="number" step="any" value="{{ l.minimo|unlocalize }}" required class="form-control"></div><div class="col-12"><p class="text-muted small mb-0">El stock no se edita aquí (usa reposición o ajuste). La unidad solo se puede cambiar si el insumo no tiene recetas ni movimientos.</p></div>
+</div></div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar cambios</button></div>
+</form></div></div></div>
+{% endfor %}{% endif %}
 <!-- Contact End -->
 
 

@@ -28,10 +28,7 @@ class Coctel(models.Model):
         error_messages={"unique": "Ya existe un cóctel con ese nombre."},
     )
     descripcion = models.CharField("descripción", max_length=200, blank=True)
-    precio = models.IntegerField(
-        "precio de venta",
-        validators=[MinValueValidator(0, "El precio de venta no puede ser negativo.")],
-    )
+    
     # Decisión del dueño del bar: si el cóctel aparece o no en la carta.
     # (La DISPONIBILIDAD no se guarda: se calcula con el stock.)
     visible = models.BooleanField("visible en la carta", default=True)
@@ -42,9 +39,6 @@ class Coctel(models.Model):
         verbose_name = "cóctel"
         verbose_name_plural = "cócteles"
         ordering = ["categoria__nombre", "nombre"]
-        constraints = [
-            models.CheckConstraint(condition=Q(precio__gte=0), name="ck_coctel_precio_no_negativo"),
-        ]
 
     def __str__(self):
         return self.nombre

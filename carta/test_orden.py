@@ -27,7 +27,7 @@ class OrdenDeLaCarta(TestCase):
         self.crear("A Alfa", self.a, self.sin_stock)
 
     def crear(self, nombre, categoria, insumo, visible=True):
-        c = Coctel.objects.create(categoria=categoria, nombre=nombre, precio=1000, visible=visible)
+        c = Coctel.objects.create(categoria=categoria, nombre=nombre, visible=visible)
         RecetaCoctel.objects.create(coctel=c, insumo=insumo, cantidad=60)
         return c
 

@@ -25,9 +25,6 @@ class DetalleVenta(models.Model):
     cantidad = models.IntegerField(
         "cantidad", validators=[MinValueValidator(1, "La cantidad vendida debe ser mayor que 0.")]
     )
-    precio_unitario = models.IntegerField(
-        "precio unitario", validators=[MinValueValidator(0, "El precio unitario no puede ser negativo.")]
-    )
 
     class Meta:
         db_table = "bcdln_detalle_venta"
@@ -39,7 +36,6 @@ class DetalleVenta(models.Model):
                 violation_error_message="Este cóctel ya está en esta venta.",
             ),
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_detalle_venta_cantidad_mayor_0"),
-            models.CheckConstraint(condition=Q(precio_unitario__gte=0), name="ck_detalle_venta_precio_no_negativo"),
         ]
 
     def __str__(self):

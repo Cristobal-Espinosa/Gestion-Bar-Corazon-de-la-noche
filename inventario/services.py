@@ -2,6 +2,7 @@
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import ProtectedError
 
 from .models import Compra, DetalleCompra, Insumo, MovimientoInventario, TipoMovimiento
 
@@ -125,3 +126,58 @@ def ajustar_stock(usuario, insumo_id, tipo, cantidad, costo_unitario=None):
         cantidad=diferencia, motivo=motivo,
     )
     return insumo, movimiento, compra
+
+
+def mensaje_de_errores(*formularios):
+    """Junta los errores de uno o más formularios en un solo texto para mostrar en pantalla."""
+    partes = []
+    for form in formularios:
+        if hasattr(form, "mensajes"):                 # formularios propios (p. ej. varias filas de ingredientes)
+            partes.extend(form.mensajes())
+            continue
+        for campo, errores in form.errors.items():
+            etiqueta = "" if campo == "__all__" else f"{form.fields[campo].label or campo}: "
+            partes.append(etiqueta + " ".join(str(e) for e in errores))
+    return "No se pudo guardar. " + " | ".join(partes)
+
+
+def _usos_del_insumo(insumo):
+    """Motivos por los que un insumo ya tiene historial o se usa en la carta."""
+    motivos = []
+    cocteles = sorted(insumo.recetas.values_list("coctel__nombre", flat=True))
+    if cocteles:
+        motivos.append("lo usan las recetas de " + ", ".join(cocteles))
+    if insumo.movimientos.exists():
+        motivos.append("tiene movimientos de inventario registrados")
+    if insumo.detalles_compra.exists():
+        motivos.append("tiene compras registradas")
+    return motivos
+
+
+@transaction.atomic
+def editar_insumo(insumo, form):
+    """Guarda los cambios de un insumo (formulario ya válido).
+
+    El stock actual no se toca aquí (solo con reposición o ajuste, que dejan movimiento).
+    La unidad de medida solo se puede cambiar si el insumo aún no tiene recetas ni historial.
+    """
+    if "unidad_medida" in form.changed_data and _usos_del_insumo(insumo):
+        raise ErrorDeNegocio(
+            f"No se puede cambiar la unidad de {insumo.nombre}: "
+            + "; ".join(_usos_del_insumo(insumo)) + ". Cambiarla dejaría datos incoherentes."
+        )
+    return form.save()
+
+
+@transaction.atomic
+def eliminar_insumo(insumo):
+    """Elimina un insumo solo si ninguna receta lo usa y no tiene movimientos ni compras."""
+    motivos = _usos_del_insumo(insumo)
+    if motivos:
+        raise ErrorDeNegocio(f"No se puede eliminar {insumo.nombre}: " + "; ".join(motivos) + ".")
+    nombre = insumo.nombre
+    try:
+        insumo.delete()
+    except ProtectedError:
+        raise ErrorDeNegocio(f"No se puede eliminar {nombre}: otros datos dependen de él.")
+    return nombre

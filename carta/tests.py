@@ -25,7 +25,7 @@ class Base(TestCase):
         cls.cat_ins = CategoriaInsumo.objects.create(nombre="Licores")
         cls.ron = Insumo.objects.create(categoria=cls.cat_ins, nombre="Ron", stock_actual=500, stock_minimo=100)
         cls.lima = Insumo.objects.create(categoria=cls.cat_ins, nombre="Limón", stock_actual=0, stock_minimo=50)
-        cls.mojito = Coctel.objects.create(categoria=cls.cat, nombre="Mojito", precio=5500)
+        cls.mojito = Coctel.objects.create(categoria=cls.cat, nombre="Mojito")
 
     def assertRechazaConValidacion(self, objeto):
         with self.assertRaises(ValidationError):
@@ -37,18 +37,10 @@ class Base(TestCase):
 
 
 class RestriccionesCoctel(Base):
-    def test_precio_cero_es_caso_limite_valido(self):
-        Coctel(categoria=self.cat, nombre="Agua", precio=0).full_clean()
-
-    def test_precio_negativo_rechazado(self):
-        c = Coctel(categoria=self.cat, nombre="Malo", precio=-1)
-        self.assertRechazaConValidacion(c)
-        self.assertRechazaEnBD(lambda: Coctel.objects.create(categoria=self.cat, nombre="Malo", precio=-1))
-
     def test_nombre_repetido_rechazado_sin_distinguir_mayusculas_en_validacion(self):
-        c = Coctel(categoria=self.cat, nombre="Mojito", precio=100)
+        c = Coctel(categoria=self.cat, nombre="Mojito")
         self.assertRechazaConValidacion(c)
-        self.assertRechazaEnBD(lambda: Coctel.objects.create(categoria=self.cat, nombre="Mojito", precio=100))
+        self.assertRechazaEnBD(lambda: Coctel.objects.create(categoria=self.cat, nombre="Mojito"))
 
 
 class RestriccionesInsumoYReceta(Base):
@@ -77,7 +69,7 @@ class RestriccionesInsumoYReceta(Base):
         self.assertRechazaEnBD(lambda: RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.ron, cantidad=30))
 
     def test_mismo_insumo_en_otro_coctel_es_valido(self):
-        otro = Coctel.objects.create(categoria=self.cat, nombre="Daiquiri", precio=5000)
+        otro = Coctel.objects.create(categoria=self.cat, nombre="Daiquiri")
         RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.ron, cantidad=60)
         RecetaCoctel(coctel=otro, insumo=self.ron, cantidad=60).full_clean()
 
@@ -102,7 +94,7 @@ class Disponibilidad(Base):
 
     def test_vista_catalogo_entrega_estructura_esperada(self):
         RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.lima, cantidad=30)
-        oculto = Coctel.objects.create(categoria=self.cat, nombre="Oculto", precio=1, visible=False)
+        oculto = Coctel.objects.create(categoria=self.cat, nombre="Oculto", visible=False)
         resp = self.client.get(reverse("catalogo"))
         self.assertEqual(resp.status_code, 200)
         items = resp.context["cocteles"]
@@ -111,5 +103,8 @@ class Disponibilidad(Base):
         self.assertEqual(items[0]["faltan"], ["Limón"])
 
     def test_paginas_del_frontend_responden(self):
-        for nombre in ("inicio", "catalogo", "venta", "stock"):
+        self.assertEqual(self.client.get(reverse("catalogo")).status_code, 200)      # pública
+        self.assertEqual(self.client.get(reverse("login")).status_code, 200)
+        self.client.force_login(Usuario.objects.create_user("t", "t@t.cl", "x", first_name="A", last_name="B", apellido_2="C"))
+        for nombre in ("inicio", "catalogo", "venta", "stock"):                       # con sesión
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 200, nombre)

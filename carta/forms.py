@@ -23,7 +23,7 @@ class CoctelForm(forms.ModelForm):
 
     class Meta:
         model = Coctel
-        fields = ["categoria", "nombre", "descripcion", "precio", "visible", "imagen"]
+        fields = ["categoria", "nombre", "descripcion", "visible", "imagen"]
 
 
 class IngredienteForm(forms.Form):
@@ -36,3 +36,53 @@ class IngredienteForm(forms.Form):
 
 class CantidadForm(forms.Form):
     cantidad = _campo_cantidad()
+
+
+class IngredientesForm:
+    """Varias filas de ingrediente (insumo + cantidad) enviadas con los mismos nombres de campo,
+    como en el admin de Django: un botón agrega otra fila y todas viajan en un solo envío.
+
+    * Las filas totalmente vacías se ignoran.
+    * Cada fila se valida con `IngredienteForm` (mismos mensajes de siempre).
+    * Un insumo no puede repetirse en la lista.
+    * Es todo o nada: si una fila falla, no se guarda ninguna.
+    """
+
+    MAX_FILAS = 30
+
+    def __init__(self, data):
+        self.filas = []          # [(insumo, cantidad)] ya validadas
+        self._errores = []
+        insumos, cantidades = data.getlist("insumo"), data.getlist("cantidad")
+        total = max(len(insumos), len(cantidades))
+        if total > self.MAX_FILAS:
+            self._errores.append(f"Máximo {self.MAX_FILAS} ingredientes por envío.")
+            return
+        insumos += [""] * (total - len(insumos))
+        cantidades += [""] * (total - len(cantidades))
+
+        vistos = {}
+        for posicion, (insumo_id, cantidad) in enumerate(zip(insumos, cantidades), start=1):
+            if not insumo_id.strip() and not cantidad.strip():
+                continue                                     # fila vacía: se ignora
+            fila = IngredienteForm({"insumo": insumo_id, "cantidad": cantidad})
+            if not fila.is_valid():
+                for errores in fila.errors.values():
+                    self._errores.append(f"Ingrediente {posicion}: " + " ".join(str(e) for e in errores))
+                continue
+            insumo = fila.cleaned_data["insumo"]
+            if insumo.pk in vistos:
+                self._errores.append(
+                    f"Ingrediente {posicion}: {insumo.nombre} está repetido (ya aparece en el ingrediente {vistos[insumo.pk]})."
+                )
+                continue
+            vistos[insumo.pk] = posicion
+            self.filas.append((insumo, fila.cleaned_data["cantidad"]))
+        if not self.filas and not self._errores:
+            self._errores.append("Agrega al menos un ingrediente.")
+
+    def is_valid(self):
+        return not self._errores
+
+    def mensajes(self):
+        return list(self._errores)

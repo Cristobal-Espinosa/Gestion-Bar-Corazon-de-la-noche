@@ -17,7 +17,7 @@ class RegistroDeVenta(TestCase):
         ci = CategoriaInsumo.objects.create(nombre="Licores")
         self.ron = Insumo.objects.create(categoria=ci, nombre="Ron", stock_actual=500, stock_minimo=100)
         self.azucar = Insumo.objects.create(categoria=ci, nombre="Azúcar", unidad_medida="cdta", stock_actual=3, stock_minimo=1)
-        self.mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito", precio=5500)
+        self.mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito")
         RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.ron, cantidad=60)
         RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.azucar, cantidad=2)
 
@@ -30,12 +30,11 @@ class RegistroDeVenta(TestCase):
         r = self.vender(1)
         self.assertEqual((self.ron.stock_actual, self.azucar.stock_actual), (Decimal("440"), Decimal("1")))
         v = Venta.objects.get(); d = DetalleVenta.objects.get()
-        self.assertEqual((v.usuario, d.coctel, d.cantidad, d.precio_unitario), (self.user, self.mojito, 1, 5500))
+        self.assertEqual((v.usuario, d.coctel, d.cantidad), (self.user, self.mojito, 1))
         movs = MovimientoInventario.objects.order_by("insumo__nombre")
         self.assertEqual([(m.insumo.nombre, m.cantidad, m.tipo_movimiento.nombre, m.usuario) for m in movs],
                          [("Azúcar", Decimal("-2"), "Venta", self.user), ("Ron", Decimal("-60"), "Venta", self.user)])
         self.assertContains(r, "Venta #%d registrada" % v.pk)
-        self.assertContains(r, "$5.500")
 
     def test_venta_bloqueada_si_falta_un_insumo_y_no_cambia_nada(self):
         r = self.vender(2)          # azúcar: necesita 4, hay 3
@@ -59,7 +58,7 @@ class RegistroDeVenta(TestCase):
             self.assertEqual(self.ron.stock_actual, Decimal("500"))
 
     def test_coctel_inexistente_o_oculto_rechazado(self):
-        oculto = Coctel.objects.create(categoria=self.mojito.categoria, nombre="Oculto", precio=1, visible=False)
+        oculto = Coctel.objects.create(categoria=self.mojito.categoria, nombre="Oculto", visible=False)
         RecetaCoctel.objects.create(coctel=oculto, insumo=self.ron, cantidad=1)
         self.assertContains(self.vender(1, coctel=oculto), "no existe")
         r = self.client.post(reverse("venta"), {"coctel": 9999, "cantidad": 1})
@@ -67,7 +66,7 @@ class RegistroDeVenta(TestCase):
         self.assertEqual(Venta.objects.count(), 0)
 
     def test_coctel_sin_receta_rechazado(self):
-        vacio = Coctel.objects.create(categoria=self.mojito.categoria, nombre="Vacío", precio=1)
+        vacio = Coctel.objects.create(categoria=self.mojito.categoria, nombre="Vacío")
         self.assertContains(self.vender(1, coctel=vacio), "no tiene receta")
         self.assertEqual(Venta.objects.count(), 0)
 

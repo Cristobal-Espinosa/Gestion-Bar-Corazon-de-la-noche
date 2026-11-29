@@ -16,7 +16,7 @@ class RecetaInline(admin.TabularInline):
 
 @admin.register(Coctel)
 class CoctelAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "categoria", "precio", "visible", "disponible_ahora")
+    list_display = ("nombre", "categoria", "visible", "disponible_ahora")
     list_filter = ("categoria", "visible")
     search_fields = ("nombre",)
     inlines = [RecetaInline]

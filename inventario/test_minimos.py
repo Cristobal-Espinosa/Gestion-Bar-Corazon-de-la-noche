@@ -93,7 +93,7 @@ class ColumnasMinimoYReposicion(TestCase):
 
     def test_una_venta_que_baja_el_stock_activa_el_aviso(self):
         ron = self.insumo("Ron", 70, 20)
-        mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito", precio=5500)
+        mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito")
         RecetaCoctel.objects.create(coctel=mojito, insumo=ron, cantidad=60)
         self.assertNotIn("badge", self.fila("Ron"))
         self.client.post(reverse("venta"), {"coctel": mojito.pk, "cantidad": 1})      # 70 -> 10

@@ -152,7 +152,7 @@ class EliminarInsumo(Base):
         self.assertNotContains(r, "<td>Sal</td>")
 
     def test_un_insumo_usado_en_una_receta_no_se_elimina_y_dice_en_cual(self):
-        mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito", precio=1)
+        mojito = Coctel.objects.create(categoria=CategoriaCoctel.objects.create(nombre="Clásicos"), nombre="Mojito")
         RecetaCoctel.objects.create(coctel=mojito, insumo=self.ron, cantidad=60)
         r = self.eliminar(self.ron)
         self.assertTrue(Insumo.objects.filter(pk=self.ron.pk).exists())

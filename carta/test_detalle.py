@@ -13,8 +13,8 @@ class DetalleDeCoctel(TestCase):
         cat = CategoriaCoctel.objects.create(nombre="Clásicos")
         ron = Insumo.objects.create(categoria=CategoriaInsumo.objects.create(nombre="Licores"), nombre="Ron",
                                     stock_actual=500, stock_minimo=100)
-        cls.mojito = Coctel.objects.create(categoria=cat, nombre="Mojito", precio=5500, descripcion="Ron, lima y menta")
-        cls.aperol = Coctel.objects.create(categoria=cat, nombre="Aperol", precio=4800)   # sin descripción ni receta
+        cls.mojito = Coctel.objects.create(categoria=cat, nombre="Mojito", descripcion="Ron, lima y menta")
+        cls.aperol = Coctel.objects.create(categoria=cat, nombre="Aperol")   # sin descripción ni receta
         RecetaCoctel.objects.create(coctel=cls.mojito, insumo=ron, cantidad=60)
 
     def pedir(self):
@@ -29,8 +29,8 @@ class DetalleDeCoctel(TestCase):
 
     def test_detalle_no_muestra_precio(self):
         r = self.pedir()
-        self.assertNotContains(r, "5500")
-        self.assertNotContains(r, "4800")
+        self.assertNotContains(r, "Precio")      # ni en la ventana de detalle ni en el resto de la carta
+        self.assertNotContains(r, "$")
 
     def test_ventana_se_puede_cerrar_y_volver_a_la_carta(self):
         self.assertContains(self.pedir(), 'data-bs-dismiss="modal"')

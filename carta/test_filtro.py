@@ -28,10 +28,10 @@ class FiltroPorCategoria(TestCase):
         cls.sin_alcohol = CategoriaCoctel.objects.create(nombre="Sin alcohol")   # sin cócteles
         cls.solo_ocultos = CategoriaCoctel.objects.create(nombre="Ocultos")      # cócteles no visibles
         ron = Insumo.objects.create(categoria=CategoriaInsumo.objects.create(nombre="Licores"), nombre="Ron", stock_actual=100, stock_minimo=10)
-        cls.mojito = Coctel.objects.create(categoria=cls.clasicos, nombre="Mojito", precio=5500)
-        cls.daiquiri = Coctel.objects.create(categoria=cls.clasicos, nombre="Daiquiri", precio=5000)
-        cls.especial = Coctel.objects.create(categoria=cls.autor, nombre="Corazón", precio=7000)
-        Coctel.objects.create(categoria=cls.solo_ocultos, nombre="Secreto", precio=1, visible=False)
+        cls.mojito = Coctel.objects.create(categoria=cls.clasicos, nombre="Mojito")
+        cls.daiquiri = Coctel.objects.create(categoria=cls.clasicos, nombre="Daiquiri")
+        cls.especial = Coctel.objects.create(categoria=cls.autor, nombre="Corazón")
+        Coctel.objects.create(categoria=cls.solo_ocultos, nombre="Secreto", visible=False)
         for c in (cls.mojito, cls.daiquiri, cls.especial):
             RecetaCoctel.objects.create(coctel=c, insumo=ron, cantidad=60)
 

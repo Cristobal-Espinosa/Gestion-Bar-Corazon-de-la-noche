@@ -17,8 +17,6 @@ class StockInsuficiente(ErrorDeNegocio):
 def registrar_venta(usuario, coctel_id, cantidad):
     """Registra la venta y descuenta el stock según la receta. Todo o nada.
 
-    Crea: Venta + DetalleVenta (con el precio vigente) + un MovimientoInventario
-    negativo por cada insumo de la receta. Si algún insumo no alcanza, no cambia nada.
     """
     try:
         coctel = Coctel.objects.get(pk=coctel_id, visible=True)
@@ -43,7 +41,7 @@ def registrar_venta(usuario, coctel_id, cantidad):
         raise StockInsuficiente("Venta bloqueada. Falta stock de: " + "; ".join(faltan) + ".")
 
     venta = Venta.objects.create(usuario=usuario)
-    DetalleVenta.objects.create(venta=venta, coctel=coctel, cantidad=cantidad, precio_unitario=coctel.precio)
+    DetalleVenta.objects.create(venta=venta, coctel=coctel, cantidad=cantidad)
 
     tipo = tipo_movimiento(TIPO_VENTA)
     for r in recetas:

@@ -81,13 +81,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'bcdln',
-        'USER': 'bcdln_user',
-        'PASSWORD': 'bCDLN2004*',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': '**********',
+        'USER': '*********',
+        'PASSWORD': '**********',
         'HOST': '127.0.0.1',
-        'PORT': '3306',
-        'OPTIONS': {'charset': 'utf8mb4'},
+        'PORT': '5432',
     }
 }
 

@@ -111,8 +111,5 @@ class Disponibilidad(Base):
         self.assertEqual(items[0]["faltan"], ["Limón"])
 
     def test_paginas_del_frontend_responden(self):
-        self.assertEqual(self.client.get(reverse("catalogo")).status_code, 200)      # pública
-        self.assertEqual(self.client.get(reverse("login")).status_code, 200)
-        self.client.force_login(Usuario.objects.create_user("t", "t@t.cl", "x", first_name="A", last_name="B", apellido_2="C"))
-        for nombre in ("inicio", "catalogo", "venta", "stock"):                       # con sesión
+        for nombre in ("inicio", "catalogo", "venta", "stock"):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 200, nombre)

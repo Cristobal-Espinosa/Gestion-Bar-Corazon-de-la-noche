@@ -1,15 +1,7 @@
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_POST
+from django.shortcuts import render
 
-from inventario import flash
-from inventario.models import Insumo
-from inventario.services import ErrorDeNegocio, mensaje_de_errores
-
-from .forms import CantidadForm, CoctelForm, IngredienteForm
-from .models import CategoriaCoctel, Coctel, RecetaCoctel
-from .services import (agregar_ingrediente, cambiar_cantidad, crear_coctel, disponibilidad, eliminar_coctel,
-                       quitar_ingrediente)
+from .models import CategoriaCoctel, Coctel
+from .services import disponibilidad
 
 
 def _categoria_seleccionada(request):
@@ -22,11 +14,8 @@ def _categoria_seleccionada(request):
 
 def catalogo(request):
     categoria_sel = _categoria_seleccionada(request)
-    # Modo gestión (?gestion=1): solo con sesión iniciada. Muestra también los cócteles ocultos
-    # para poder editarlos, volver a mostrarlos o eliminarlos.
-    gestion = request.user.is_authenticated and request.GET.get("gestion") == "1"
     cocteles = (
-        (Coctel.objects.all() if gestion else Coctel.objects.filter(visible=True))
+        Coctel.objects.filter(visible=True)
         .select_related("categoria")
         .prefetch_related("recetas__insumo")
         .order_by("categoria__nombre", "nombre")   # orden base: categoría y luego nombre
@@ -36,7 +25,7 @@ def catalogo(request):
     items = []
     for c in cocteles:
         disponible, faltan = disponibilidad(c)
-        items.append({"obj": c, "disponible": disponible, "faltan": faltan, "oculto": not c.visible})
+        items.append({"obj": c, "disponible": disponible, "faltan": faltan})
     # Disponibles primero y no disponibles después. sort() es estable: dentro de cada
     # grupo se conserva el orden base (categoría y nombre). Se calcula en cada visita,
     # así que si baja el stock de un insumo el cóctel cambia de grupo solo.
@@ -45,101 +34,5 @@ def catalogo(request):
         "cocteles": items,
         "categorias": CategoriaCoctel.objects.all(),   # todas, tengan o no cócteles visibles
         "categoria_sel": categoria_sel,                # None = "Todas"
-        "gestion": gestion,
     }
-    if request.user.is_authenticated:
-        contexto.update(flash.sacar(request))          # aviso tras agregar, editar o eliminar
-    if gestion:
-        contexto["insumos"] = Insumo.objects.all()     # para los selectores de ingredientes
-        contexto["volver"] = request.get_full_path()   # para regresar a esta misma vista
     return render(request, "inventario/menu.html", contexto)
-
-
-# --- Gestión de cócteles e ingredientes (solo con sesión; todas por POST) ---
-
-def _volver(request):
-    return flash.volver(request, "catalogo", "?gestion=1")
-
-
-@login_required
-@require_POST
-def coctel_crear(request):
-    form = CoctelForm(request.POST, request.FILES)
-    ingrediente = IngredienteForm(request.POST)
-    valido_coctel, valido_ingrediente = form.is_valid(), ingrediente.is_valid()   # se validan ambos
-    if valido_coctel and valido_ingrediente:
-        coctel = crear_coctel(form, ingrediente)
-        flash.guardar(request, f"Cóctel «{coctel.nombre}» creado con su primer ingrediente.", "success")
-    else:
-        flash.guardar(request, mensaje_de_errores(form, ingrediente), "danger")
-    return _volver(request)
-
-
-@login_required
-@require_POST
-def coctel_editar(request, pk):
-    coctel = get_object_or_404(Coctel, pk=pk)
-    form = CoctelForm(request.POST, request.FILES, instance=coctel)
-    if form.is_valid():
-        coctel = form.save()
-        flash.guardar(request, f"Cóctel «{coctel.nombre}» actualizado.", "success")
-    else:
-        flash.guardar(request, mensaje_de_errores(form), "danger")
-    return _volver(request)
-
-
-@login_required
-@require_POST
-def coctel_eliminar(request, pk):
-    coctel = get_object_or_404(Coctel, pk=pk)
-    try:
-        nombre = eliminar_coctel(coctel)
-    except ErrorDeNegocio as error:
-        flash.guardar(request, str(error), "danger")
-    else:
-        flash.guardar(request, f"Cóctel «{nombre}» eliminado.", "success")
-    return _volver(request)
-
-
-@login_required
-@require_POST
-def receta_agregar(request, pk):
-    coctel = get_object_or_404(Coctel, pk=pk)
-    form = IngredienteForm(request.POST)
-    if form.is_valid():
-        try:
-            agregar_ingrediente(coctel, form.cleaned_data["insumo"], form.cleaned_data["cantidad"])
-        except ErrorDeNegocio as error:
-            flash.guardar(request, str(error), "danger")
-        else:
-            flash.guardar(request, f"Ingrediente agregado a «{coctel.nombre}».", "success")
-    else:
-        flash.guardar(request, mensaje_de_errores(form), "danger")
-    return _volver(request)
-
-
-@login_required
-@require_POST
-def receta_editar(request, pk):
-    receta = get_object_or_404(RecetaCoctel.objects.select_related("coctel", "insumo"), pk=pk)
-    form = CantidadForm(request.POST)
-    if form.is_valid():
-        cambiar_cantidad(receta, form.cleaned_data["cantidad"])
-        flash.guardar(request, f"Cantidad de {receta.insumo.nombre} actualizada en «{receta.coctel.nombre}».", "success")
-    else:
-        flash.guardar(request, mensaje_de_errores(form), "danger")
-    return _volver(request)
-
-
-@login_required
-@require_POST
-def receta_quitar(request, pk):
-    receta = get_object_or_404(RecetaCoctel.objects.select_related("coctel", "insumo"), pk=pk)
-    coctel = receta.coctel
-    try:
-        nombre = quitar_ingrediente(receta)
-    except ErrorDeNegocio as error:
-        flash.guardar(request, str(error), "danger")
-    else:
-        flash.guardar(request, f"{nombre} quitado de la receta de «{coctel.nombre}».", "success")
-    return _volver(request)

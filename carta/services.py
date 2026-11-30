@@ -19,17 +19,14 @@ def disponibilidad(coctel):
 
 
 @transaction.atomic
-def crear_coctel(form_coctel, form_ingrediente):
-    """Crea el cóctel junto con su primer ingrediente (formularios ya válidos).
+def crear_coctel(form_coctel, ingredientes):
+    """Crea el cóctel junto con todos sus ingredientes (formularios ya válidos).
 
     Todo o nada: así ningún cóctel nace sin receta.
     """
     coctel = form_coctel.save()
-    RecetaCoctel.objects.create(
-        coctel=coctel,
-        insumo=form_ingrediente.cleaned_data["insumo"],
-        cantidad=form_ingrediente.cleaned_data["cantidad"],
-    )
+    for insumo, cantidad in ingredientes.filas:
+        RecetaCoctel.objects.create(coctel=coctel, insumo=insumo, cantidad=cantidad)
     return coctel
 
 
@@ -52,13 +49,20 @@ def eliminar_coctel(coctel):
     return nombre
 
 
-def agregar_ingrediente(coctel, insumo, cantidad):
-    if coctel.recetas.filter(insumo=insumo).exists():
+@transaction.atomic
+def agregar_ingredientes(coctel, ingredientes):
+    """Agrega varios ingredientes a la receta (todo o nada). Ninguno puede estar ya en la receta."""
+    existentes = set(coctel.recetas.values_list("insumo_id", flat=True))
+    repetidos = [insumo.nombre for insumo, _ in ingredientes.filas if insumo.pk in existentes]
+    if repetidos:
+        verbo = "ya está" if len(repetidos) == 1 else "ya están"
         raise ErrorDeNegocio(
-            f"{insumo.nombre} ya está en la receta de {coctel.nombre}. "
-            "Cambia su cantidad con «Guardar» en su fila."
+            f"{', '.join(repetidos)} {verbo} en la receta de {coctel.nombre}. "
+            "Cambia su cantidad con «Guardar» en su fila. No se agregó ningún ingrediente."
         )
-    return RecetaCoctel.objects.create(coctel=coctel, insumo=insumo, cantidad=cantidad)
+    for insumo, cantidad in ingredientes.filas:
+        RecetaCoctel.objects.create(coctel=coctel, insumo=insumo, cantidad=cantidad)
+    return len(ingredientes.filas)
 
 
 def cambiar_cantidad(receta, cantidad):

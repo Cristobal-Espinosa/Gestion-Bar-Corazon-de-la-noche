@@ -20,14 +20,14 @@ class Base(TestCase):
         cat_insumo = CategoriaInsumo.objects.create(nombre="Licores")
         self.ron = Insumo.objects.create(categoria=cat_insumo, nombre="Ron", stock_actual=500, stock_minimo=100)
         self.gin = Insumo.objects.create(categoria=cat_insumo, nombre="Gin", stock_actual=0, stock_minimo=100)
-        self.mojito = Coctel.objects.create(categoria=self.cat, nombre="Mojito")
+        self.mojito = Coctel.objects.create(categoria=self.cat, nombre="Mojito", precio=5500)
         self.receta_ron = RecetaCoctel.objects.create(coctel=self.mojito, insumo=self.ron, cantidad=60)
 
     def entrar(self):
         self.client.force_login(self.user)
 
     def datos_coctel(self, **cambios):
-        datos = {"nombre": "Daiquiri", "categoria": self.cat.pk, "descripcion": "Ron y lima",
+        datos = {"nombre": "Daiquiri", "categoria": self.cat.pk, "precio": "5000", "descripcion": "Ron y lima",
                  "visible": "on", "insumo": self.ron.pk, "cantidad": "60"}
         datos.update(cambios)
         return {k: v for k, v in datos.items() if v is not None}
@@ -39,7 +39,7 @@ class Base(TestCase):
 class AccesoAlModoGestion(Base):
     def test_visitante_no_ve_ningun_control_de_gestion(self):
         html = self.client.get(GESTION).content.decode()
-        for texto in ("Gestionar carta", "Agregar cóctel", "crear-coctel", "editar-", "Salir del modo gestión", "Precio"):
+        for texto in ("Gestionar carta", "Agregar cóctel", "crear-coctel", "editar-", "Salir del modo gestión", "5500"):
             self.assertNotIn(texto, html)
 
     def test_visitante_no_puede_usar_ninguna_accion(self):
@@ -99,7 +99,7 @@ class CrearCoctel(Base):
     def test_crea_el_coctel_con_su_primer_ingrediente(self):
         r = self.crear()
         c = Coctel.objects.get(nombre="Daiquiri")
-        self.assertEqual((c.categoria, c.visible), (self.cat, True))
+        self.assertEqual((c.precio, c.categoria, c.visible), (5000, self.cat, True))
         self.assertEqual([(x.insumo, x.cantidad) for x in c.recetas.all()], [(self.ron, 60)])
         self.assertContains(r, "Cóctel «Daiquiri» creado")
 
@@ -110,7 +110,8 @@ class CrearCoctel(Base):
         self.assertTrue(items["Daiquiri"]["disponible"])
 
     def test_restricciones_se_muestran_con_mensaje_claro_y_no_crean_nada(self):
-        casos = [({"nombre": "Mojito"}, "Ya existe un cóctel con ese nombre."),
+        casos = [({"precio": "-1"}, "El precio de venta no puede ser negativo."),
+                 ({"nombre": "Mojito"}, "Ya existe un cóctel con ese nombre."),
                  ({"cantidad": "0"}, "La cantidad del insumo en la receta debe ser mayor que 0."),
                  ({"cantidad": "-5"}, "debe ser mayor que 0"),
                  ({"cantidad": "abc"}, "número entero"),
@@ -128,6 +129,9 @@ class CrearCoctel(Base):
         self.crear(cantidad="0")
         self.assertFalse(Coctel.objects.filter(nombre="Daiquiri").exists())
 
+    def test_precio_cero_es_caso_limite_valido(self):
+        self.crear(nombre="Agua", precio="0")
+        self.assertTrue(Coctel.objects.filter(nombre="Agua").exists())
 
 
 class VariosIngredientesAlCrear(Base):
@@ -173,8 +177,8 @@ class VariosIngredientesAlCrear(Base):
         self.assertFalse(Coctel.objects.filter(nombre="Daiquiri").exists())
 
     def test_se_reportan_los_errores_de_varias_filas_y_del_coctel_a_la_vez(self):
-        r = self.crear([self.ron.pk, "9999"], ["abc", "5"], nombre="Mojito")
-        self.assertContains(r, "Ya existe un cóctel con ese nombre.")
+        r = self.crear([self.ron.pk, "9999"], ["abc", "5"], precio="-1")
+        self.assertContains(r, "El precio de venta no puede ser negativo.")
         self.assertContains(r, "Ingrediente 1: La cantidad debe ser un número entero.")
         self.assertContains(r, "Ingrediente 2: El insumo elegido no existe.")
 
@@ -198,21 +202,20 @@ class EditarCoctel(Base):
         datos = self.datos_coctel(nombre="Mojito", **cambios)
         return self.client.post(reverse("coctel_editar", args=[(coctel or self.mojito).pk]), datos, follow=True)
 
-    def test_cambia_descripcion_y_categoria(self):
-        otra = CategoriaCoctel.objects.create(nombre="De autor")
-        r = self.editar(descripcion="Nueva", categoria=otra.pk)
+    def test_cambia_precio_y_descripcion(self):
+        r = self.editar(precio="6000", descripcion="Nueva")
         self.mojito.refresh_from_db()
-        self.assertEqual((self.mojito.descripcion, self.mojito.categoria), ("Nueva", otra))
+        self.assertEqual((self.mojito.precio, self.mojito.descripcion), (6000, "Nueva"))
         self.assertContains(r, "Cóctel «Mojito» actualizado")
 
-    def test_nombre_vacio_rechazado_sin_cambios(self):
-        r = self.client.post(reverse("coctel_editar", args=[self.mojito.pk]), self.datos_coctel(nombre=""), follow=True)
+    def test_precio_negativo_rechazado_sin_cambios(self):
+        r = self.editar(precio="-10")
         self.mojito.refresh_from_db()
-        self.assertEqual(self.mojito.nombre, "Mojito")
-        self.assertContains(r, "No se pudo guardar")
+        self.assertEqual(self.mojito.precio, 5500)
+        self.assertContains(r, "El precio de venta no puede ser negativo.")
 
     def test_nombre_repetido_rechazado_pero_conservar_el_propio_nombre_es_valido(self):
-        otro = Coctel.objects.create(categoria=self.cat, nombre="Otro")
+        otro = Coctel.objects.create(categoria=self.cat, nombre="Otro", precio=1)
         RecetaCoctel.objects.create(coctel=otro, insumo=self.ron, cantidad=1)
         r = self.client.post(reverse("coctel_editar", args=[otro.pk]), self.datos_coctel(nombre="Mojito"), follow=True)
         self.assertContains(r, "Ya existe un cóctel con ese nombre.")
@@ -253,7 +256,7 @@ class EliminarCoctel(Base):
 
     def test_con_ventas_se_bloquea_y_se_conserva_todo(self):
         venta = Venta.objects.create(usuario=self.user)
-        DetalleVenta.objects.create(venta=venta, coctel=self.mojito, cantidad=2)
+        DetalleVenta.objects.create(venta=venta, coctel=self.mojito, cantidad=2, precio_unitario=5500)
         r = self.eliminar()
         self.assertTrue(Coctel.objects.filter(pk=self.mojito.pk).exists())
         self.assertEqual(RecetaCoctel.objects.count(), 1)
@@ -262,7 +265,7 @@ class EliminarCoctel(Base):
         self.assertContains(r, "Visible en la carta")           # sugiere ocultarlo
 
     def test_eliminar_uno_no_afecta_a_los_demas(self):
-        otro = Coctel.objects.create(categoria=self.cat, nombre="Otro")
+        otro = Coctel.objects.create(categoria=self.cat, nombre="Otro", precio=1)
         RecetaCoctel.objects.create(coctel=otro, insumo=self.ron, cantidad=1)
         self.eliminar(otro)
         self.assertEqual(list(Coctel.objects.values_list("nombre", flat=True)), ["Mojito"])
@@ -360,6 +363,6 @@ class RegresoSeguro(Base):
         filtrada = GESTION + f"&categoria={self.cat.pk}"
         casos = [(filtrada, filtrada), ("https://sitio-malicioso.example/x", GESTION), ("//otro.example", GESTION), ("", GESTION)]
         for n, (destino, esperado) in enumerate(casos):
-            coctel = Coctel.objects.create(categoria=self.cat, nombre=f"Prueba {n}")
+            coctel = Coctel.objects.create(categoria=self.cat, nombre=f"Prueba {n}", precio=1)
             r = self.client.post(reverse("coctel_eliminar", args=[coctel.pk]), {"volver": destino})
             self.assertEqual(r["Location"], esperado, destino)

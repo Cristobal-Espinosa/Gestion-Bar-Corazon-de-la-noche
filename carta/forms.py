@@ -23,7 +23,7 @@ class CoctelForm(forms.ModelForm):
 
     class Meta:
         model = Coctel
-        fields = ["categoria", "nombre", "descripcion", "visible", "imagen"]
+        fields = ["categoria", "nombre", "descripcion", "precio", "visible", "imagen"]
 
 
 class IngredienteForm(forms.Form):

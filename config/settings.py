@@ -44,8 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'django.contrib.messages',
-    'cloudinary_storage',                
+    'django.contrib.messages',                
     'django.contrib.staticfiles',
     'cloudinary',                       
     'usuarios',
@@ -138,9 +137,12 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / 'static']   # css/, js/, lib/, img/ del frontend
 
 STORAGES = {
-    "default": {"BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage"},   
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
+
+if os.environ.get("CLOUDINARY_URL"):
+    STORAGES["default"] = {"BACKEND": "config.storage.CloudinaryMediaStorage"}
 
 MEDIA_URL = 'media/'                        # imágenes de cócteles subidas desde el admin
 MEDIA_ROOT = BASE_DIR / 'media'

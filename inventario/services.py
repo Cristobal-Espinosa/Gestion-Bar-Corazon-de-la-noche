@@ -132,6 +132,9 @@ def mensaje_de_errores(*formularios):
     """Junta los errores de uno o más formularios en un solo texto para mostrar en pantalla."""
     partes = []
     for form in formularios:
+        if hasattr(form, "mensajes"):                 # formularios propios (p. ej. varias filas de ingredientes)
+            partes.extend(form.mensajes())
+            continue
         for campo, errores in form.errors.items():
             etiqueta = "" if campo == "__all__" else f"{form.fields[campo].label or campo}: "
             partes.append(etiqueta + " ".join(str(e) for e in errores))

@@ -6,9 +6,9 @@ from inventario import flash
 from inventario.models import Insumo
 from inventario.services import ErrorDeNegocio, mensaje_de_errores
 
-from .forms import CantidadForm, CoctelForm, IngredienteForm
+from .forms import CantidadForm, CoctelForm, IngredientesForm
 from .models import CategoriaCoctel, Coctel, RecetaCoctel
-from .services import (agregar_ingrediente, cambiar_cantidad, crear_coctel, disponibilidad, eliminar_coctel,
+from .services import (agregar_ingredientes, cambiar_cantidad, crear_coctel, disponibilidad, eliminar_coctel,
                        quitar_ingrediente)
 
 
@@ -65,13 +65,14 @@ def _volver(request):
 @require_POST
 def coctel_crear(request):
     form = CoctelForm(request.POST, request.FILES)
-    ingrediente = IngredienteForm(request.POST)
-    valido_coctel, valido_ingrediente = form.is_valid(), ingrediente.is_valid()   # se validan ambos
-    if valido_coctel and valido_ingrediente:
-        coctel = crear_coctel(form, ingrediente)
-        flash.guardar(request, f"Cóctel «{coctel.nombre}» creado con su primer ingrediente.", "success")
+    ingredientes = IngredientesForm(request.POST)
+    valido_coctel, valido_ingredientes = form.is_valid(), ingredientes.is_valid()   # se validan ambos
+    if valido_coctel and valido_ingredientes:
+        coctel = crear_coctel(form, ingredientes)
+        n = len(ingredientes.filas)
+        flash.guardar(request, f"Cóctel «{coctel.nombre}» creado con {n} ingrediente{'s' if n != 1 else ''}.", "success")
     else:
-        flash.guardar(request, mensaje_de_errores(form, ingrediente), "danger")
+        flash.guardar(request, mensaje_de_errores(form, ingredientes), "danger")
     return _volver(request)
 
 
@@ -105,16 +106,17 @@ def coctel_eliminar(request, pk):
 @require_POST
 def receta_agregar(request, pk):
     coctel = get_object_or_404(Coctel, pk=pk)
-    form = IngredienteForm(request.POST)
-    if form.is_valid():
+    ingredientes = IngredientesForm(request.POST)
+    if ingredientes.is_valid():
         try:
-            agregar_ingrediente(coctel, form.cleaned_data["insumo"], form.cleaned_data["cantidad"])
+            n = agregar_ingredientes(coctel, ingredientes)
         except ErrorDeNegocio as error:
             flash.guardar(request, str(error), "danger")
         else:
-            flash.guardar(request, f"Ingrediente agregado a «{coctel.nombre}».", "success")
+            texto = "Ingrediente agregado" if n == 1 else f"{n} ingredientes agregados"
+            flash.guardar(request, f"{texto} a «{coctel.nombre}».", "success")
     else:
-        flash.guardar(request, mensaje_de_errores(form), "danger")
+        flash.guardar(request, mensaje_de_errores(ingredientes), "danger")
     return _volver(request)
 
 

@@ -131,7 +131,6 @@
 <div class="modal-body"><div class="row g-3">
 <div class="col-12"><label class="form-label" for="nuevo-nombre">Nombre</label><input id="nuevo-nombre" name="nombre" type="text" maxlength="100" value="" required class="form-control"></div>
 <div class="col-12"><label class="form-label" for="nuevo-categoria">Categoría</label><select id="nuevo-categoria" name="categoria" class="form-select">{% for cat in categorias %}<option value="{{ cat.pk }}">{{ cat.nombre }}</option>{% endfor %}</select></div>
-
 <div class="col-12"><label class="form-label" for="nuevo-descripcion">Descripción</label><input id="nuevo-descripcion" name="descripcion" type="text" maxlength="200" value="" class="form-control"></div>
 <div class="col-12"><div class="form-check"><input id="nuevo-visible" name="visible" type="checkbox" class="form-check-input" checked><label class="form-check-label" for="nuevo-visible">Visible en la carta</label></div></div>
 <div class="col-12"><label class="form-label" for="nuevo-imagen">Imagen (opcional)</label><input id="nuevo-imagen" name="imagen" type="file" accept="image/*" class="form-control"></div>
@@ -144,8 +143,7 @@
 <div class="modal-header"><h5 class="modal-title" id="editar-{{ c.obj.pk }}-titulo">Editar {{ c.obj.nombre }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
 <div class="modal-body"><div class="row g-3">
 <div class="col-12"><label class="form-label" for="edit-{{ c.obj.pk }}-nombre">Nombre</label><input id="edit-{{ c.obj.pk }}-nombre" name="nombre" type="text" maxlength="100" value="{{ c.obj.nombre }}" required class="form-control"></div>
-<div class="col-md-6"><label class="form-label" for="edit-{{ c.obj.pk }}-categoria">Categoría</label><select id="edit-{{ c.obj.pk }}-categoria" name="categoria" class="form-select">{% for cat in categorias %}<option value="{{ cat.pk }}"{% if cat.pk == c.obj.categoria_id %} selected{% endif %}>{{ cat.nombre }}</option>{% endfor %}</select></div>
-
+<div class="col-12"><label class="form-label" for="edit-{{ c.obj.pk }}-categoria">Categoría</label><select id="edit-{{ c.obj.pk }}-categoria" name="categoria" class="form-select">{% for cat in categorias %}<option value="{{ cat.pk }}"{% if cat.pk == c.obj.categoria_id %} selected{% endif %}>{{ cat.nombre }}</option>{% endfor %}</select></div>
 <div class="col-12"><label class="form-label" for="edit-{{ c.obj.pk }}-descripcion">Descripción</label><input id="edit-{{ c.obj.pk }}-descripcion" name="descripcion" type="text" maxlength="200" value="{{ c.obj.descripcion }}" class="form-control"></div>
 <div class="col-12"><div class="form-check"><input id="edit-{{ c.obj.pk }}-visible" name="visible" type="checkbox" class="form-check-input"{% if c.obj.visible %} checked{% endif %}><label class="form-check-label" for="edit-{{ c.obj.pk }}-visible">Visible en la carta</label></div></div>
 <div class="col-12"><label class="form-label" for="edit-{{ c.obj.pk }}-imagen">Imagen (opcional)</label><input id="edit-{{ c.obj.pk }}-imagen" name="imagen" type="file" accept="image/*" class="form-control"></div>

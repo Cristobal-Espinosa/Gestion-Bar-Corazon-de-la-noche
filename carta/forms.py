@@ -18,8 +18,7 @@ def _campo_cantidad():
 
 
 class CoctelForm(forms.ModelForm):
-    """Alta y edición de cócteles. Reutiliza las validaciones del modelo
-    (precio no negativo, nombre único...)."""
+    """Alta y edición de cócteles. Reutiliza las validaciones del modelo."""
 
     class Meta:
         model = Coctel

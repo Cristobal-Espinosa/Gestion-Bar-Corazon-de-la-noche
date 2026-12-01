@@ -1,0 +1,7 @@
+python manage.py test                                
+Found 136 test(s).
+Creating test database for alias 'default'...
+System check identified no issues (0 silenced).
+........................................................................................................................................
+----------------------------------------------------------------------
+Ran 136 tests in 50.779s

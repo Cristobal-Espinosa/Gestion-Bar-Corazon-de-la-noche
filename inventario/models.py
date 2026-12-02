@@ -55,7 +55,7 @@ class Insumo(models.Model):
         ordering = ["nombre"]
         constraints = [
             models.CheckConstraint(condition=Q(stock_actual__gte=0), name="ck_insumo_stock_actual_no_negativo"),
-            models.CheckConstraint(condition=Q(stock_minimo__gte=0), name="ck_insumo_stock_minimo_no_negativo"),
+            models.CheckConstraint(condition=Q(stock_minimo__gte=1), name="ck_insumo_stock_minimo_no_negativo"),
         ]
 
     def __str__(self):

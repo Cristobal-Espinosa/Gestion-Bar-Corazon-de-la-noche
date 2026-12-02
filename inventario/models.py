@@ -27,8 +27,7 @@ class Insumo(models.Model):
     """Licor, fruta u otro insumo. El nombre no se puede repetir."""
 
     UNIDADES = [("ml", "ml"), ("g", "g"), ("un", "unidades"), ("cdta", "cdta"), ("dash", "dash"), ("hojas", "hojas")]
-    # Referencia para el % del stock: "lleno" = 3 veces el stock mínimo.
-    # (El modelo no tiene capacidad de botella; ajustar si el grupo agrega un campo.)
+   
 
     categoria = models.ForeignKey(
         CategoriaInsumo, on_delete=models.PROTECT, related_name="insumos", verbose_name="categoría"

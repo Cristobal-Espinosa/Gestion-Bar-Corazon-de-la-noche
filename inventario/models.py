@@ -65,14 +65,6 @@ class Insumo(models.Model):
     def bajo_minimo(self):
         return self.stock_actual <= self.stock_minimo
 
-    """
-    @property
-    def porcentaje(self):
-        # Nivel de stock de 0 a 100 (para la barra de stock.html).
-        referencia = self.stock_minimo * self.FACTOR_NIVEL_LLENO
-        if referencia <= 0:
-            return 100 if self.stock_actual > 0 else 0
-        return int(min(100, max(0, self.stock_actual / referencia * 100)))"""
 
 
 class TipoMovimiento(models.Model):
